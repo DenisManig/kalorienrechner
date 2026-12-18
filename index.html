@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalorienrechner Ist und Soll</title>
+<meta name="claude:search" content="Ein Rechner für den täglichen Kalorienbedarf nach der Harris-Benedict-Formel, mit Ist-Berechnung für das aktuelle Gewicht und Soll-Berechnung für ein Zielgewicht. Man gibt Geschlecht, Alter, Größe und Gewicht ein, verteilt die 24 Stunden des Tages auf Tätigkeiten mit Leistungsfaktoren, ergänzt Sport pro Woche und legt ein Kaloriendefizit fest. Blaue Kopfzeile mit großen Ergebniszahlen, darunter Eingabekarten, Balkenvergleich und eine Tabelle mit Richtwerten für den Kalorienverbrauch beim Sport.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#10223a,#e8f0f7);--mute:light-dark(#4d6075,#9fb2c4);
+--blue:#1f9ad6;--deep:light-dark(#0f6fa3,#0d4566);--pan:light-dark(#eef6fb,#12222f);--line:light-dark(#d3e3ee,#22394b);
+--acc:#ff7a1a;--warn:light-dark(#b3261e,#ff8a80);--field:light-dark(#fff,#0e1b27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:22px;font-weight:600;margin-bottom:12px}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--blue);color:#fff}
+header p{margin:8px 0 0;max-width:62ch;color:#eaf6fd}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:24px}
+.fig{background:rgba(255,255,255,.14);border-radius:12px;padding:14px 16px}
+.fig b{display:block;font:700 clamp(28px,4vw,40px)/1.1 Outfit,sans-serif}
+.fig span{font-size:14px;color:#eaf6fd}
+.fig.hot{background:#fff;color:#10223a}.fig.hot b{color:#d9560a}.fig.hot span{color:#4d6075}
+main .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+section.card{background:var(--pan);border-radius:14px;padding:20px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-height:44px;margin-top:4px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{font:600 15px Inter,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 14px;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+table{border-collapse:collapse;width:100%}
+td,th{padding:6px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td input{margin:0;padding:8px}
+.num{width:80px}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.warn{color:var(--warn);font-weight:600}
+.ok{color:var(--mute)}
+aside{position:sticky;top:16px}
+@media(max-width:900px){aside{position:static}}
+.bars{display:grid;gap:10px;margin:8px 0 16px}
+.bar{font-size:14px}
+.bar div{height:28px;border-radius:6px;background:var(--blue);margin-top:3px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#fff;font-weight:600;white-space:nowrap}
+.bar.g div{background:var(--deep)}.bar.t div{background:var(--acc);color:#2a1300}.bar.b div{background:var(--line);color:var(--ink)}
+.calc{font:14px/1.6 ui-monospace,Menlo,monospace;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;white-space:pre}
+.sport-table{overflow-x:auto}
+.sport-table td,.sport-table th{text-align:right;white-space:nowrap}
+.sport-table td:first-child,.sport-table th:first-child{text-align:left}
+.sport-table tr.me td{background:light-dark(#d8eefa,#173449);font-weight:600}
+.rm{min-height:40px;padding:4px 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+footer{background:var(--pan);font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Täglicher Kalorienbedarf</h1>
+  <p>Ist- und Soll-Berechnung nach der Harris-Benedict-Formel: Grundumsatz × Leistungsfaktor, plus Sport, minus dein gewünschtes Defizit.</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+<div>
+  <section class="card">
+    <h2>Person</h2>
+    <label>Geschlecht</label>
+    <div class="seg" id="sex">
+      <button type="button" data-v="f">Frau</button>
+      <button type="button" data-v="m">Mann</button>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="age">Alter in Jahren</label><input id="age" type="number" inputmode="numeric" min="10" max="110" step="1"></div>
+      <div><label for="cm">Größe in cm</label><input id="cm" type="number" inputmode="decimal" min="100" max="230" step="1"></div>
+      <div><label for="kg">Gewicht heute (kg)</label><input id="kg" type="number" inputmode="decimal" min="30" max="300" step="0.1"></div>
+      <div><label for="goal">Zielgewicht (kg)</label><input id="goal" type="number" inputmode="decimal" min="30" max="300" step="0.1"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Leistungsfaktor</h2>
+    <div class="seg" id="mode">
+      <button type="button" data-v="hours">Aus Tagesablauf (24 h)</button>
+      <button type="button" data-v="fixed">Einen Faktor wählen</button>
+    </div>
+    <div id="hoursBox">
+      <p class="note">Stunden × Leistungsfaktor, Summe durch 24 teilen. Die Faktoren lassen sich anpassen.</p>
+      <table><thead><tr><th>Tätigkeit</th><th>Faktor</th><th>Stunden</th></tr></thead><tbody id="acts"></tbody></table>
+      <p class="note" id="hsum"></p>
+    </div>
+    <div id="fixedBox" hidden>
+      <label for="pal" style="margin-top:12px">Faktor für den ganzen Tag</label>
+      <select id="pal"></select>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sport</h2>
+    <p class="note" style="margin-top:0">Stunden pro Woche. Der Verbrauch wird nach Gewichtsklasse aus der Richtwerttabelle unten genommen, auf den Tag umgerechnet und zum Bedarf addiert.</p>
+    <table><thead><tr><th>Sportart</th><th>Std./Woche</th><th>kcal/Tag</th><th></th></tr></thead><tbody id="sports"></tbody></table>
+    <div class="row">
+      <select id="newSport" style="max-width:220px;margin:0" aria-label="Sportart hinzufügen"></select>
+      <button type="button" id="addSport">Hinzufügen</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Ziel: Defizit</h2>
+    <label>Defizit angeben als</label>
+    <div class="seg" id="defMode">
+      <button type="button" data-v="kcal">kcal pro Tag</button>
+      <button type="button" data-v="pct">Prozent</button>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="def">Minus</label><input id="def" type="number" inputmode="decimal" min="0" step="50"></div>
+      <div><label for="base">Abziehen vom</label>
+        <select id="base"><option value="ist">Ist-Gesamtbedarf</option><option value="soll">Soll-Gesamtbedarf</option></select></div>
+    </div>
+    <div class="row" id="presets"></div>
+  </section>
+</div>
+
+<aside>
+  <section class="card">
+    <h2>Ergebnis</h2>
+    <div class="bars" id="bars"></div>
+    <p id="msg" class="note"></p>
+    <h3 style="font-size:17px;margin:18px 0 8px">Rechenweg</h3>
+    <div class="calc" id="calc"></div>
+    <div class="row"><button type="button" id="copy">Ergebnis kopieren</button><button type="button" id="reset">Zurücksetzen</button><span id="copied" class="note" style="margin:0"></span></div>
+  </section>
+</aside>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Richtwerte Kalorienverbrauch pro Stunde Sport</h2>
+  <div class="sport-table"><table id="stab"></table></div>
+  <p class="note">kcal pro Stunde, zum täglichen Grundumsatz addieren. Deine Gewichtsklasse ist markiert. Die Werte sind gerundete Richtwerte (Verbrauch je kg Körpergewicht × Klassenmitte), weil die Zahlen auf deinem Foto nicht lesbar waren. Prüfe sie bei Bedarf gegen dein Blatt.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  Formeln: Frau 655,1 + (9,6 × kg) + (1,8 × cm) − (4,7 × Jahre) · Mann 66,47 + (13,7 × kg) + (5 × cm) − (6,8 × Jahre). Die Dauer bis zum Ziel nutzt die Faustregel 7.000 kcal ≈ 1 kg Körperfett und ist nur eine grobe Schätzung. Kein Ersatz für ärztliche Beratung. Deine Eingaben bleiben nur in diesem Browser.
+</div></footer>
+
+<script>
+{
+const ACTS=[
+ {n:'Schlafen',f:0.95,h:8},
+ {n:'Sitzen / Liegen (Freizeit)',f:1.2,h:6},
+ {n:'Ausschließlich sitzende Tätigkeit',f:1.4,h:8},
+ {n:'50 % sitzende Tätigkeit',f:1.6,h:0},
+ {n:'Überwiegend stehend / gehend',f:1.8,h:2},
+ {n:'Körperlich anstrengende Arbeit',f:2.2,h:0}];
+const PALS=[[0.95,'0,95 – Schlafen'],[1.2,'1,2 – nur sitzend oder liegend'],[1.4,'1,4 – sitzende Tätigkeit, wenig Bewegung'],[1.6,'1,6 – 50 % sitzend, zeitweise gehend'],[1.8,'1,8 – überwiegend stehend / gehend'],[2.2,'2,2 – körperlich anstrengende Arbeit']];
+// kcal je kg Körpergewicht und Stunde
+const SPORT={Fußball:8,Gymnastik:3.5,Jogging:8,Radfahren:6.3,Schwimmen:8.5,Tennis:6,Spazieren:3.5,Volleyball:4};
+const CLS=[[55,64],[65,74],[75,84],[85,94],[95,104]];
+const DEF={sex:'f',age:42,cm:168,kg:82,goal:72,mode:'hours',pal:1.4,acts:ACTS,sport:[{s:'Jogging',h:2},{s:'Radfahren',h:1.5}],defMode:'kcal',def:500,base:'ist'};
+const KEY='kalorienrechner-v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=clone(DEF);
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j)S={...S,...j}}catch(e){}
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>Number(x).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const bmr=kg=>S.sex==='f'?655.1+9.6*kg+1.8*S.cm-4.7*S.age:66.47+13.7*kg+5*S.cm-6.8*S.age;
+const ci=kg=>Math.max(0,Math.min(CLS.length-1,Math.floor((kg-55)/10)));
+const rate=(s,kg)=>{const c=CLS[ci(kg)];return Math.round(SPORT[s]*(c[0]+c[1]+1)/2/5)*5};
+const hsum=()=>S.acts.reduce((a,x)=>a+num(x.h),0);
+const pal=()=>S.mode==='hours'?S.acts.reduce((a,x)=>a+num(x.h)*num(x.f),0)/24:num(S.pal);
+const sportDay=kg=>S.sport.reduce((a,x)=>a+rate(x.s,kg)*num(x.h)/7,0);
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>S);
+
+function seg(id,key){for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(S[key]===b.dataset.v))}
+
+function drawForm(){
+ seg('sex','sex');seg('mode','mode');seg('defMode','defMode');
+ for(const k of['age','cm','kg','goal','def'])$(k).value=S[k];
+ $('base').value=S.base;
+ $('pal').innerHTML=PALS.map(([v,t])=>`<option value="${v}"${num(S.pal)===v?' selected':''}>${t}</option>`).join('');
+ $('hoursBox').hidden=S.mode!=='hours';$('fixedBox').hidden=S.mode==='hours';
+ $('acts').innerHTML=S.acts.map((a,i)=>`<tr><td>${esc(a.n)}</td><td><input class="num" id="af${i}" data-i="${i}" data-k="f" type="number" step="0.05" min="0.5" max="3" value="${a.f}" aria-label="Faktor ${esc(a.n)}"></td><td><input class="num" id="ah${i}" data-i="${i}" data-k="h" type="number" step="0.5" min="0" max="24" value="${a.h}" aria-label="Stunden ${esc(a.n)}"></td></tr>`).join('');
+ $('newSport').innerHTML=Object.keys(SPORT).map(s=>`<option>${s}</option>`).join('');
+ $('presets').innerHTML=(S.defMode==='kcal'?[0,300,500,750]:[0,10,15,20]).map(v=>`<button type="button" data-p="${v}">−${v}${S.defMode==='kcal'?' kcal':' %'}</button>`).join('');
+ drawSports();
+}
+function drawSports(){
+ const kg=num(S.kg);
+ $('sports').innerHTML=S.sport.length?S.sport.map((x,i)=>`<tr><td>${esc(x.s)}</td><td><input class="num" id="sh${i}" data-si="${i}" type="number" step="0.5" min="0" max="40" value="${x.h}" aria-label="Stunden pro Woche ${esc(x.s)}"></td><td>${nf(rate(x.s,kg)*num(x.h)/7)}</td><td><button type="button" class="rm" data-rm="${i}" aria-label="${esc(x.s)} entfernen">Entfernen</button></td></tr>`).join(''):`<tr><td colspan="4" class="ok">Kein Sport eingetragen.</td></tr>`;
+}
+
+function calc(){
+ const kg=num(S.kg),goal=num(S.goal),p=pal();
+ const bI=bmr(kg),bS=bmr(goal);
+ const spI=sportDay(kg),spS=sportDay(goal);
+ const tI=bI*p+spI,tS=bS*p+spS;
+ const base=S.base==='soll'?tS:tI;
+ const target=S.defMode==='pct'?base*(1-num(S.def)/100):base-num(S.def);
+ const gap=tI-target;
+ return{kg,goal,p,bI,bS,spI,spS,tI,tS,target,gap};
+}
+
+function drawResult(){
+ const r=calc();
+ $('figs').innerHTML=[
+  [r.bI,'Grundumsatz heute'],[r.tI,'Ist-Gesamtbedarf'],[r.tS,`Soll-Bedarf bei ${nf(r.goal,1)} kg`],[r.target,'Deine Zielkalorien',1]
+ ].map(([v,t,h])=>`<div class="fig${h?' hot':''}"><b>${nf(v)}</b><span>${t} · kcal/Tag</span></div>`).join('');
+ const mx=Math.max(r.tI,r.tS,r.target,r.bI)||1;
+ $('bars').innerHTML=[
+  ['b','Grundumsatz heute',r.bI],['','Ist-Gesamtbedarf',r.tI],['g','Soll-Gesamtbedarf (Zielgewicht)',r.tS],['t','Zielkalorien mit Minus',r.target]
+ ].map(([c,t,v])=>`<div class="bar ${c}">${t}<div style="width:${Math.max(18,v/mx*100)}%">${nf(v)} kcal</div></div>`).join('');
+ const m=[];
+ if(S.mode==='hours'){const h=hsum();$('hsum').innerHTML=Math.abs(h-24)<0.01?`24 Stunden verteilt · Leistungsfaktor <b>${nf(r.p,2)}</b>`:`<span class="warn">Summe ${nf(h,1)} h – bitte genau 24 Stunden verteilen.</span> Faktor aktuell ${nf(r.p,2)}`}
+ if(r.target<r.bI)m.push(`<span class="warn">Die Zielkalorien liegen ${nf(r.bI-r.target)} kcal unter deinem Grundumsatz. Ein so großes Defizit ist auf Dauer nicht zu empfehlen.</span>`);
+ const diff=r.kg-r.goal;
+ if(diff>0&&r.gap>0){const w=diff*7000/(r.gap*7);m.push(`Mit ${nf(r.gap)} kcal Defizit pro Tag gegenüber deinem heutigen Bedarf sind ${nf(diff,1)} kg grob in <b>${nf(w,0)} Wochen</b> erreichbar (etwa ${nf(r.gap*7/7000,2)} kg pro Woche).`)}
+ else if(diff>0)m.push('Ohne Defizit gegenüber dem heutigen Bedarf sinkt das Gewicht nicht.');
+ else if(diff<0)m.push('Dein Zielgewicht liegt über dem heutigen Gewicht. Für eine Zunahme ein negatives Defizit (z. B. −300) eintragen.');
+ $('msg').innerHTML=m.join('<br><br>');
+ const fo=S.sex==='f'?(k=>`655,1 + (9,6 × ${nf(k,1)}) + (1,8 × ${nf(S.cm)}) − (4,7 × ${nf(S.age)})`):(k=>`66,47 + (13,7 × ${nf(k,1)}) + (5 × ${nf(S.cm)}) − (6,8 × ${nf(S.age)})`);
+ const defTxt=S.defMode==='pct'?`− ${nf(num(S.def),1)} %`:`− ${nf(num(S.def))} kcal`;
+ $('calc').textContent=
+`IST (${S.sex==='f'?'Frau':'Mann'})
+${fo(r.kg)}
+= ${nf(r.bI)} kcal Grundumsatz
+× Leistungsfaktor ${nf(r.p,2)} + Sport ${nf(r.spI)} kcal
+= ${nf(r.tI)} kcal tägl. Gesamtbedarf
+
+SOLL (Zielgewicht ${nf(r.goal,1)} kg)
+${fo(r.goal)}
+= ${nf(r.bS)} kcal Grundumsatz
+× Leistungsfaktor ${nf(r.p,2)} + Sport ${nf(r.spS)} kcal
+= ${nf(r.tS)} kcal tägl. Gesamtbedarf
+
+ZIEL
+${S.base==='soll'?'Soll':'Ist'}-Bedarf ${defTxt}
+= ${nf(r.target)} kcal pro Tag`;
+ drawTable(r.kg);
+ save();
+}
+
+function drawTable(kg){
+ const sp=Object.keys(SPORT),me=ci(kg);
+ $('stab').innerHTML=`<thead><tr><th>Gewicht</th>${sp.map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>`+
+  CLS.map((c,i)=>`<tr class="${i===me?'me':''}"><td>${c[0]}–${c[1]} kg</td>${sp.map(s=>`<td>${Math.round(SPORT[s]*(c[0]+c[1]+1)/2/5)*5}</td>`).join('')}</tr>`).join('')+'</tbody>';
+}
+
+for(const [id,key] of [['sex','sex'],['mode','mode'],['defMode','defMode']])
+ $(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(key==='defMode'&&S.defMode!==b.dataset.v)S.def=b.dataset.v==='pct'?15:500;
+  S[key]=b.dataset.v;drawForm();drawResult()});
+for(const k of['age','cm','kg','goal','def'])$(k).addEventListener('input',e=>{S[k]=num(e.target.value);if(k==='kg')drawSports();drawResult()});
+$('base').addEventListener('change',e=>{S.base=e.target.value;drawResult()});
+$('pal').addEventListener('change',e=>{S.pal=num(e.target.value);drawResult()});
+$('acts').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.acts[+t.dataset.i][t.dataset.k]=num(t.value);drawResult()});
+$('sports').addEventListener('input',e=>{const t=e.target;if(t.dataset.si==null)return;S.sport[+t.dataset.si].h=num(t.value);
+ const cell=t.closest('tr').cells[2];const x=S.sport[+t.dataset.si];cell.textContent=nf(rate(x.s,num(S.kg))*num(x.h)/7);drawResult()});
+$('sports').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;S.sport.splice(+b.dataset.rm,1);drawSports();drawResult()});
+$('addSport').addEventListener('click',()=>{S.sport.push({s:$('newSport').value,h:1});drawSports();drawResult()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.def=+b.dataset.p;$('def').value=S.def;drawResult()});
+$('reset').addEventListener('click',()=>{S=clone(DEF);drawForm();drawResult()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('calc').textContent);$('copied').textContent='Kopiert.'}catch(e){$('copied').textContent='Kopieren nicht möglich – Text markieren und kopieren.'}});
+
+const start=d=>{if(d&&d.acts)S={...S,...d};drawForm();drawResult()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(null);
+}
+</script>
+</body>
+</html>
